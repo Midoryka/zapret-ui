@@ -93,7 +93,7 @@ public sealed class EngineStatus
 {
     public string Platform { get; set; } = "windows";
     public string PlatformDisplayName { get; set; } = "Windows";
-    public string UiVersion { get; set; } = "0.3.1";
+    public string UiVersion { get; set; } = "0.4.0";
     public string Version { get; set; } = "1.10.4";
     public string RootDirectory { get; set; } = "";
     public bool IsAdmin { get; set; }
@@ -131,6 +131,7 @@ public sealed class UiSettings
     public string? LinuxBackendMode { get; set; } = "nfqws"; // nfqws or tpws
     public string? MacBackendMode { get; set; } = "socks"; // socks or pf
     public int MacSocksPort { get; set; } = 1080;
+    public string ActiveProgram { get; set; } = "zapret"; // zapret or tgproxy
 }
 
 public sealed class DiagnosticItem
@@ -273,4 +274,60 @@ public sealed class LogEntry
     public string Level { get; set; } = "info"; // info, success, warn, error, engine
     public string Source { get; set; } = "system";
     public string Message { get; set; } = "";
+}
+
+public sealed class TgProxyConfig
+{
+    public string Host { get; set; } = "127.0.0.1";
+    public int Port { get; set; } = 1443;
+    public string Secret { get; set; } = "";
+    public List<string> DcIp { get; set; } = new()
+    {
+        "2:149.154.167.220",
+        "4:149.154.167.220"
+    };
+    public int BufKb { get; set; } = 256;
+    public int PoolSize { get; set; } = 4;
+    public bool CfProxy { get; set; } = true;
+    public bool H2 { get; set; } = true;
+    public bool NoSecure { get; set; } = false;
+    public string FakeTlsDomain { get; set; } = "";
+    public List<string> CfProxyUserDomains { get; set; } = new();
+    public List<string> CfProxyWorkerDomains { get; set; } = new();
+    public bool ForceTestDc { get; set; } = false;
+    public bool Verbose { get; set; } = false;
+    public bool AutoStartWithUi { get; set; } = false;
+}
+
+public sealed class TgProxyStatsSnapshot
+{
+    public long TotalConnections { get; set; }
+    public long ActiveConnections { get; set; }
+    public long WsConnections { get; set; }
+    public long H2Connections { get; set; }
+    public long TcpFallback { get; set; }
+    public long CfProxy { get; set; }
+    public long Bad { get; set; }
+    public long Errors { get; set; }
+    public string UpTraffic { get; set; } = "0.0B";
+    public string DownTraffic { get; set; } = "0.0B";
+    public string RawSummary { get; set; } = "";
+}
+
+public sealed class TgProxyStatus
+{
+    public bool IsRunning { get; set; }
+    public int? Pid { get; set; }
+    public DateTimeOffset? StartedAt { get; set; }
+    public string BackendMode { get; set; } = "missing"; // binary | python | missing
+    public bool BinaryPresent { get; set; }
+    public bool PythonAvailable { get; set; }
+    public bool SourcePresent { get; set; }
+    public string? BinaryPath { get; set; }
+    public string TgLink { get; set; } = "";
+    public string TgLinkMode { get; set; } = "dd"; // dd | ee
+    public bool PortReachable { get; set; }
+    public string? LastError { get; set; }
+    public TgProxyConfig Config { get; set; } = new();
+    public TgProxyStatsSnapshot Stats { get; set; } = new();
 }

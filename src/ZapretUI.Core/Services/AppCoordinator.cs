@@ -12,6 +12,7 @@ public sealed class AppCoordinator
     public UpdateService Updates { get; }
     public IPlatformEngine Engine { get; }
     public TestingService Testing { get; }
+    public TgProxyService TgProxy { get; }
 
     public AppCoordinator(string rootDirectory)
     {
@@ -22,9 +23,10 @@ public sealed class AppCoordinator
         Updates = new UpdateService(Settings);
         Engine = PlatformEngineFactory.Create(rootDirectory, Logs);
         Testing = new TestingService(rootDirectory, Settings, Lists, Engine, Logs);
+        TgProxy = new TgProxyService(rootDirectory, Logs);
 
         Lists.EnsureUserListsInitialized();
-        Logs.Info("app", $"Zapret UI v0.3.1 (Core v{Settings.GetLocalVersion()}) инициализирован ({Engine.PlatformDisplayName}).");
+        Logs.Info("app", $"Zapret UI v0.4.0 (Core v{Settings.GetLocalVersion()}) инициализирован ({Engine.PlatformDisplayName}).");
     }
 
     public List<StrategyInfo> GetStrategies() => StrategyParser.LoadAll(RootDirectory);

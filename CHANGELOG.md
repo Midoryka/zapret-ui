@@ -1,5 +1,16 @@
 # История изменений (Changelog)
 
+## [0.4.0] — 2026-11-27
+### Добавлено
+- Полная интеграция **[tg-ws-proxy v1.12.0](https://github.com/Flowseal/tg-ws-proxy)** (`TgProxyService` + автономный `bin/tg-ws-proxy.exe` для Windows и `python3` fallback для Linux/macOS).
+- Быстрый переключатель программ **`Zapret | TG Proxy`** с живыми индикаторами статуса и кнопка мгновенного запуска/остановки **TG Proxy** в правом верхнем углу рядом с «Обновить».
+- Новый раздел **TG Proxy** в интерфейсе: управление мостом в один клик, автогенерация `secret`, `dd`/`ee` (Fake TLS) ссылки `tg://proxy`, кнопка **«Открыть в Telegram»**, живая статистика WebSocket/HTTP2 и трафика через SSE, настройки `DC:IP`, Cloudflare Proxy fallback, пула соединений и автозапуска.
+- Остановка TG Proxy из системного трея Windows и при закрытии приложения.
+- Модульные и интеграционные тесты для `TgProxyService` и маршрутов `/api/tgproxy/*`.
+
+### Изменено
+- Версия UI и установщика обновлена до `0.4.0` (`ZapretUI-Setup-0.4.0.exe`).
+
 ## [0.3.1] — 2026-11-27
 ### Добавлено
 - Расширены встроенные списки обхода (`lists/list-general.txt`, `lists/ipset-all.txt`, `.service/ipset-extra.txt`) доменами и проверенными CIDR-подсетями для **Telegram**, **Spotify**, **X (Twitter)** и **Instagram**.

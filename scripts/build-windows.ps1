@@ -18,7 +18,15 @@ if (-not $canAccessAppData) {
 }
 
 Write-Host "[1/4] Cleaning output folders..." -ForegroundColor Cyan
-if (Test-Path $PortableDir) { Remove-Item $PortableDir -Recurse -Force }
+if (Test-Path $PortableDir) {
+    try {
+        Remove-Item $PortableDir -Recurse -Force -ErrorAction Stop
+    } catch {
+        Write-Warning "Existing ZapretUI-Portable is in use; building to ZapretUI-Portable-0.4.0 instead."
+        $PortableDir = Join-Path $DistRoot "ZapretUI-Portable-0.4.0"
+        if (Test-Path $PortableDir) { Remove-Item $PortableDir -Recurse -Force }
+    }
+}
 New-Item -ItemType Directory -Path $PortableDir -Force | Out-Null
 New-Item -ItemType Directory -Path (Split-Path -Parent $PayloadZip) -Force | Out-Null
 
@@ -40,10 +48,14 @@ dotnet publish (Join-Path $RootDir "src\ZapretUI.Desktop\ZapretUI.Desktop.csproj
 
 if ($LASTEXITCODE -ne 0) { throw "Publish ZapretUI.Desktop failed." }
 
-Write-Host "[3/4] Copying original zapret core files into portable bundle..." -ForegroundColor Cyan
-foreach ($folder in @("bin", "lists", "utils", ".service")) {
-    Copy-Item (Join-Path $RootDir $folder) (Join-Path $PortableDir $folder) -Recurse -Force
+Write-Host "[3/4] Copying original zapret core files & tg-ws-proxy into portable bundle..." -ForegroundColor Cyan
+foreach ($folder in @("bin", "lists", "utils", ".service", "tg-ws-proxy")) {
+    $src = Join-Path $RootDir $folder
+    if (Test-Path $src) {
+        Copy-Item $src (Join-Path $PortableDir $folder) -Recurse -Force
+    }
 }
+Get-ChildItem -Path (Join-Path $PortableDir "tg-ws-proxy") -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $RootDir "*.bat") $PortableDir -Force
 Copy-Item (Join-Path $RootDir "LICENSE.txt") $PortableDir -Force
 Copy-Item (Join-Path $RootDir "README.md") $PortableDir -Force
@@ -52,7 +64,7 @@ Copy-Item (Join-Path $RootDir "README.md") $PortableDir -Force
 $testRes = Join-Path $PortableDir "utils\test results"
 if (Test-Path $testRes) { Remove-Item $testRes -Recurse -Force }
 
-Write-Host "[4/4] Packing payload.zip and building ZapretUI-Setup-1.10.4.exe..." -ForegroundColor Cyan
+Write-Host "[4/4] Packing payload.zip and building ZapretUI-Setup-0.4.0.exe..." -ForegroundColor Cyan
 if (Test-Path $PayloadZip) { Remove-Item $PayloadZip -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($PortableDir, $PayloadZip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
@@ -72,7 +84,7 @@ dotnet publish (Join-Path $RootDir "src\ZapretUI.Installer\ZapretUI.Installer.cs
 
 if ($LASTEXITCODE -ne 0) { throw "Publish ZapretUI.Installer failed." }
 
-$SetupOut = Join-Path $DistRoot "ZapretUI-Setup-0.3.1.exe"
+$SetupOut = Join-Path $DistRoot "ZapretUI-Setup-0.4.0.exe"
 $BuiltSetup = Join-Path $DistRoot "ZapretUI-Setup.exe"
 if (Test-Path $BuiltSetup) {
     Move-Item $BuiltSetup $SetupOut -Force

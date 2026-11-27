@@ -14,8 +14,8 @@ namespace ZapretUI.Installer;
 internal static class Program
 {
     public const string AppName = "Zapret UI";
-    public const string AppVersion = "0.3.1";
-    public const string UninstallRegKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ZapretUI031";
+    public const string AppVersion = "0.4.0";
+    public const string UninstallRegKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ZapretUI";
 
     [STAThread]
     private static void Main(string[] args)
@@ -55,7 +55,7 @@ internal sealed class InstallerForm : Form
     public InstallerForm(bool isUninstall, string? explicitDir)
     {
         _isUninstall = isUninstall;
-        _installDir = explicitDir ?? Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\", "ZapretUI-031");
+        _installDir = explicitDir ?? Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\", "ZapretUI");
 
         Text = isUninstall ? $"Удаление {Program.AppName}" : $"Установка {Program.AppName} v{Program.AppVersion}";
         ClientSize = new Size(560, 430);

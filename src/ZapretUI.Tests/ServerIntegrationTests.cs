@@ -121,5 +121,39 @@ public class ServerIntegrationTests : IAsyncLifetime
 
         var okUrlResp = await _http.PostAsJsonAsync("/api/host/open-url", new { url = "https://dalink.to/midoryka" });
         Assert.Equal(HttpStatusCode.OK, okUrlResp.StatusCode);
+
+        // TG Proxy API endpoints
+        var tgStatus = await _http.GetFromJsonAsync<JsonElement>("/api/tgproxy/status");
+        Assert.False(tgStatus.GetProperty("isRunning").GetBoolean());
+        Assert.StartsWith("tg://proxy?", tgStatus.GetProperty("tgLink").GetString());
+
+        var regenResp = await _http.PostAsync("/api/tgproxy/regenerate-secret", null);
+        Assert.Equal(HttpStatusCode.OK, regenResp.StatusCode);
+        var regenJson = await regenResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(regenJson.GetProperty("success").GetBoolean());
+        var newSecret = regenJson.GetProperty("config").GetProperty("secret").GetString();
+        Assert.Equal(32, newSecret!.Length);
+
+        var saveTgResp = await _http.PostAsJsonAsync("/api/tgproxy/config", new
+        {
+            host = "127.0.0.1",
+            port = 1445,
+            secret = newSecret,
+            dcIp = new[] { "2:149.154.167.220" },
+            bufKb = 256,
+            poolSize = 4,
+            cfProxy = true,
+            h2 = true
+        });
+        Assert.Equal(HttpStatusCode.OK, saveTgResp.StatusCode);
+
+        var tgAfter = await _http.GetFromJsonAsync<JsonElement>("/api/tgproxy/status");
+        Assert.Equal(1445, tgAfter.GetProperty("config").GetProperty("port").GetInt32());
+
+        var openTgResp = await _http.PostAsync("/api/tgproxy/open-telegram", null);
+        Assert.Equal(HttpStatusCode.OK, openTgResp.StatusCode);
+        var openTgJson = await openTgResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(openTgJson.GetProperty("success").GetBoolean());
+        Assert.Contains("port=1445", openTgJson.GetProperty("details").GetString());
     }
 }

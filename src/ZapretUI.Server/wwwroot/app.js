@@ -22,7 +22,10 @@
     listDirty: false,
     lang: "ru",
     theme: "dark",
-    uptimeTimer: null
+    uptimeTimer: null,
+    tgProxy: null,       // TgProxyStatus from API
+    tgUptimeTimer: null,
+    activeProgram: "zapret" // "zapret" | "tgproxy"
   };
 
   const $ = (id) => document.getElementById(id);
@@ -170,27 +173,37 @@
       p.classList.toggle("active", p.id === `tab-${tabId}`);
     });
 
+    if (tabId === "dashboard") state.activeProgram = "zapret";
+    if (tabId === "tgproxy") {
+      state.activeProgram = "tgproxy";
+      refreshTgProxy();
+    }
     if (tabId === "diagnostics" && state.diagnostics.length === 0) loadDiagnostics();
     if (tabId === "lists") loadLists();
     if (tabId === "tests") loadSavedReports();
     if (tabId === "strategies") loadFakes();
+
+    syncProgramSwitchers();
   }
 
   async function refreshAll() {
     try {
-      const [status, strategies, logs, testState] = await Promise.all([
+      const [status, strategies, logs, testState, tgProxy] = await Promise.all([
         api("/api/status"),
         api("/api/strategies"),
         api("/api/logs"),
-        api("/api/tests/state")
+        api("/api/tests/state"),
+        api("/api/tgproxy/status")
       ]);
       state.status = status;
       state.strategies = strategies;
       state.logs = logs;
       state.testState = testState;
+      state.tgProxy = tgProxy;
 
       if (status.uiSettings) {
         state.lang = status.uiSettings.language || "ru";
+        state.activeProgram = status.uiSettings.activeProgram || "zapret";
         applyTheme(status.uiSettings.theme || "dark");
         applyI18n();
       }
@@ -201,6 +214,9 @@
       renderTestState(testState);
       renderLogs();
       renderSettings();
+      renderTgProxy();
+      syncProgramSwitchers();
+      syncAllTgDots();
     } catch (err) {
       toast(err.message, "err");
     }
@@ -210,7 +226,7 @@
     const st = state.status;
     if (!st) return;
 
-    $("versionBadge").textContent = `v${st.uiVersion || "0.3.1"}`;
+    $("versionBadge").textContent = `v${st.uiVersion || "0.4.0"}`;
     $("platformChip").textContent = st.platform.toUpperCase();
     $("strategiesCountPill").textContent = String(state.strategies.length);
 
@@ -806,6 +822,13 @@
         renderTestState(JSON.parse(ev.data));
       } catch {}
     });
+    es.addEventListener("tgProxyState", (ev) => {
+      try {
+        state.tgProxy = JSON.parse(ev.data);
+        renderTgProxy();
+        syncAllTgDots();
+      } catch {}
+    });
     es.onerror = () => {
       es.close();
       setTimeout(connectSse, 3000);
@@ -1166,6 +1189,303 @@
       state.logs = [];
       renderLogs();
     };
+
+    // ===== Program Switcher Bindings =====
+    document.querySelectorAll(".program-switcher .prog-btn").forEach((b) => {
+      b.onclick = () => {
+        const prog = b.dataset.program;
+        if (prog === "zapret") switchTab("dashboard");
+        else if (prog === "tgproxy") switchTab("tgproxy");
+      };
+    });
+
+    // TG Quick action buttons (compact square)
+    document.querySelectorAll("[data-tg-quick]").forEach((btn) => {
+      btn.onclick = () =>
+        withBusy(btn, async () => {
+          const tg = state.tgProxy;
+          if (tg && tg.isRunning) {
+            const res = await api("/api/tgproxy/stop", { method: "POST" });
+            handleActionResult(res);
+          } else {
+            const res = await api("/api/tgproxy/start", { method: "POST" });
+            handleActionResult(res);
+          }
+          await refreshTgProxy();
+        });
+    });
+
+    // ===== TG Proxy Tab Bindings =====
+    if ($("tgPowerBtn")) {
+      $("tgPowerBtn").onclick = () =>
+        withBusy($("tgPowerBtn"), async () => {
+          const tg = state.tgProxy;
+          if (tg && tg.isRunning) {
+            const res = await api("/api/tgproxy/stop", { method: "POST" });
+            handleActionResult(res);
+          } else {
+            const res = await api("/api/tgproxy/start", { method: "POST" });
+            handleActionResult(res);
+          }
+          await refreshTgProxy();
+        });
+    }
+
+    if ($("tgOpenTelegramBtn"))
+      $("tgOpenTelegramBtn").onclick = () =>
+        withBusy($("tgOpenTelegramBtn"), async () => {
+          const res = await api("/api/tgproxy/open-telegram", { method: "POST" });
+          handleActionResult(res);
+        });
+
+    if ($("tgCopyLinkBtn"))
+      $("tgCopyLinkBtn").onclick = async () => {
+        const val = $("tgLinkInput")?.value;
+        if (val && navigator.clipboard) {
+          await navigator.clipboard.writeText(val);
+          toast(state.lang === "ru" ? "Ссылка скопирована!" : "Link copied!");
+        }
+      };
+
+    if ($("tgRestartBtn"))
+      $("tgRestartBtn").onclick = () =>
+        withBusy($("tgRestartBtn"), async () => {
+          const res = await api("/api/tgproxy/restart", { method: "POST" });
+          handleActionResult(res);
+          await refreshTgProxy();
+        });
+
+    if ($("tgRegenSecretBtn"))
+      $("tgRegenSecretBtn").onclick = () =>
+        withBusy($("tgRegenSecretBtn"), async () => {
+          const res = await api("/api/tgproxy/regenerate-secret", { method: "POST" });
+          if (res.success) toast(res.message);
+          await refreshTgProxy();
+        });
+
+    if ($("refreshStatusBtnTg"))
+      $("refreshStatusBtnTg").onclick = () => withBusy($("refreshStatusBtnTg"), refreshTgProxy);
+
+    // TG transport toggles (save immediately)
+    const tgToggleSaveConfig = async () => {
+      const cfg = buildTgConfigFromForm();
+      const res = await api("/api/tgproxy/config", { method: "POST", body: JSON.stringify(cfg) });
+      if (!res.success) toast(res.message, "err");
+    };
+    if ($("tgCfProxyToggle")) $("tgCfProxyToggle").onchange = tgToggleSaveConfig;
+    if ($("tgH2Toggle")) $("tgH2Toggle").onchange = tgToggleSaveConfig;
+    if ($("tgAutoStartToggle")) $("tgAutoStartToggle").onchange = tgToggleSaveConfig;
+    if ($("tgVerboseToggle")) $("tgVerboseToggle").onchange = tgToggleSaveConfig;
+
+    if ($("tgSaveConfigBtn"))
+      $("tgSaveConfigBtn").onclick = () =>
+        withBusy($("tgSaveConfigBtn"), async () => {
+          const cfg = buildTgConfigFromForm();
+          const res = await api("/api/tgproxy/config", { method: "POST", body: JSON.stringify(cfg) });
+          handleActionResult(res);
+          await refreshTgProxy();
+        });
+
+    if ($("tgSaveRestartBtn"))
+      $("tgSaveRestartBtn").onclick = () =>
+        withBusy($("tgSaveRestartBtn"), async () => {
+          const cfg = buildTgConfigFromForm();
+          const saveRes = await api("/api/tgproxy/config", { method: "POST", body: JSON.stringify(cfg) });
+          if (!saveRes.success) { handleActionResult(saveRes); return; }
+          const res = await api("/api/tgproxy/restart", { method: "POST" });
+          handleActionResult(res);
+          await refreshTgProxy();
+        });
+  }
+
+  // ========== TG Proxy Helpers ==========
+
+  function buildTgConfigFromForm() {
+    return {
+      host: ($("tgHostInput")?.value || "127.0.0.1").trim(),
+      port: parseInt($("tgPortInput")?.value, 10) || 1443,
+      secret: ($("tgSecretInput")?.value || "").trim(),
+      dcIp: ($("tgDcIpInput")?.value || "").split("\n").map((s) => s.trim()).filter(Boolean),
+      bufKb: parseInt($("tgBufKbInput")?.value, 10) || 256,
+      poolSize: parseInt($("tgPoolSizeInput")?.value, 10) || 4,
+      cfProxy: !!$("tgCfProxyToggle")?.checked,
+      h2: !!$("tgH2Toggle")?.checked,
+      noSecure: !!$("tgNoSecureToggle")?.checked,
+      fakeTlsDomain: ($("tgFakeTlsInput")?.value || "").trim(),
+      cfProxyUserDomains: ($("tgCfUserDomainsInput")?.value || "").split(",").map((s) => s.trim()).filter(Boolean),
+      cfProxyWorkerDomains: ($("tgCfWorkerDomainsInput")?.value || "").split(",").map((s) => s.trim()).filter(Boolean),
+      forceTestDc: !!$("tgForceTestDcToggle")?.checked,
+      verbose: !!$("tgVerboseToggle")?.checked,
+      autoStartWithUi: !!$("tgAutoStartToggle")?.checked
+    };
+  }
+
+  async function refreshTgProxy() {
+    try {
+      state.tgProxy = await api("/api/tgproxy/status");
+      renderTgProxy();
+      syncAllTgDots();
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  }
+
+  function renderTgProxy() {
+    const tg = state.tgProxy;
+    if (!tg) return;
+    const cfg = tg.config || {};
+    const stats = tg.stats || {};
+    const running = tg.isRunning;
+
+    // Nav badge
+    const navBadge = $("tgNavBadge");
+    if (navBadge) {
+      navBadge.textContent = running ? "ON" : "OFF";
+      navBadge.className = running ? "nav-badge badge-ok" : "nav-badge";
+    }
+
+    // Alert banner if backend missing
+    const alertBanner = $("tgAlertBanner");
+    if (tg.backendMode === "missing") {
+      if (alertBanner) {
+        alertBanner.classList.remove("hidden");
+        $("tgAlertText").textContent = state.lang === "ru"
+          ? "Движок tg-ws-proxy не найден. Поместите tg-ws-proxy.exe в папку bin/ или установите Python 3 + зависимости."
+          : "tg-ws-proxy engine not found. Place tg-ws-proxy binary in bin/ or install Python 3 + dependencies.";
+      }
+    } else if (alertBanner) {
+      alertBanner.classList.add("hidden");
+    }
+
+    // Hero card
+    const heroCard = $("tgHeroCard");
+    if (heroCard) heroCard.classList.toggle("is-active", running);
+
+    const badge = $("tgStatusBadge");
+    if (badge) {
+      badge.className = `status-badge ${running ? "on" : "off"}`;
+      badge.textContent = running
+        ? (state.lang === "ru" ? "Активен" : "Active")
+        : t("status_off");
+    }
+
+    const headline = $("tgHeadline");
+    if (headline) {
+      headline.textContent = running ? t("tg_on_title") : t("tg_off_title");
+    }
+
+    const subline = $("tgSubline");
+    if (subline) {
+      subline.textContent = running
+        ? (state.lang === "ru"
+            ? `Мост работает (${cfg.host}:${cfg.port}). Подключите Telegram по ссылке ниже.`
+            : `Bridge running (${cfg.host}:${cfg.port}). Connect Telegram via the link below.`)
+        : t("tg_off_sub");
+    }
+
+    // PID & uptime badges
+    if (tg.pid) {
+      $("tgPidBadge").textContent = `PID ${tg.pid}`;
+      $("tgPidBadge").classList.remove("hidden");
+    } else {
+      $("tgPidBadge")?.classList.add("hidden");
+    }
+    updateTgUptimeBadge(running ? tg.startedAt : null);
+
+    // Backend badge
+    if ($("tgBackendBadge")) {
+      $("tgBackendBadge").textContent = tg.backendMode === "binary" ? "binary" : tg.backendMode === "python" ? "python" : "—";
+    }
+
+    // TG Link mode badge
+    if ($("tgLinkModeBadge")) {
+      $("tgLinkModeBadge").textContent = tg.tgLinkMode === "ee" ? "ee-secret (Fake TLS)" : "dd-secret";
+    }
+
+    // Link input
+    if ($("tgLinkInput")) $("tgLinkInput").value = tg.tgLink || "tg://proxy?...";
+
+    // Listen chip
+    if ($("tgListenChip")) $("tgListenChip").textContent = `${cfg.host || "127.0.0.1"}:${cfg.port || 1443}`;
+
+    // Stats
+    if ($("tgStatActive")) $("tgStatActive").textContent = String(stats.activeConnections || 0);
+    if ($("tgStatTotal")) $("tgStatTotal").textContent = String(stats.totalConnections || 0);
+    if ($("tgStatWsH2")) $("tgStatWsH2").textContent = `${stats.wsConnections || 0} / ${stats.h2Connections || 0}`;
+    if ($("tgStatCfTcp")) $("tgStatCfTcp").textContent = `${stats.cfProxy || 0} / ${stats.tcpFallback || 0}`;
+    if ($("tgStatUp")) $("tgStatUp").textContent = stats.upTraffic || "0.0B";
+    if ($("tgStatDown")) $("tgStatDown").textContent = stats.downTraffic || "0.0B";
+
+    // Fill form fields (only if user hasn't focused them)
+    const ae = document.activeElement;
+    if (ae !== $("tgHostInput")) $("tgHostInput").value = cfg.host || "127.0.0.1";
+    if (ae !== $("tgPortInput")) $("tgPortInput").value = cfg.port || 1443;
+    if (ae !== $("tgSecretInput")) $("tgSecretInput").value = cfg.secret || "";
+    if (ae !== $("tgFakeTlsInput")) $("tgFakeTlsInput").value = cfg.fakeTlsDomain || "";
+    if (ae !== $("tgPoolSizeInput")) $("tgPoolSizeInput").value = cfg.poolSize ?? 4;
+    if (ae !== $("tgBufKbInput")) $("tgBufKbInput").value = cfg.bufKb ?? 256;
+    if (ae !== $("tgDcIpInput")) $("tgDcIpInput").value = (cfg.dcIp || []).join("\n");
+    if (ae !== $("tgCfUserDomainsInput")) $("tgCfUserDomainsInput").value = (cfg.cfProxyUserDomains || []).join(", ");
+    if (ae !== $("tgCfWorkerDomainsInput")) $("tgCfWorkerDomainsInput").value = (cfg.cfProxyWorkerDomains || []).join(", ");
+
+    // Toggles
+    $("tgCfProxyToggle").checked = cfg.cfProxy !== false;
+    $("tgH2Toggle").checked = cfg.h2 !== false;
+    $("tgNoSecureToggle").checked = !!cfg.noSecure;
+    $("tgForceTestDcToggle").checked = !!cfg.forceTestDc;
+    $("tgVerboseToggle").checked = !!cfg.verbose;
+    $("tgAutoStartToggle").checked = !!cfg.autoStartWithUi;
+
+    // Last error
+    if (tg.lastError && !running) {
+      const logsBox = $("tgLogsConsole");
+      if (logsBox && logsBox.children.length === 0) {
+        const div = document.createElement("div");
+        div.className = "log-line";
+        div.innerHTML = `<span class="log-lvl-error">${esc(tg.lastError)}</span>`;
+        logsBox.appendChild(div);
+      }
+    }
+  }
+
+  function updateTgUptimeBadge(startedAtIso) {
+    clearInterval(state.tgUptimeTimer);
+    const el = $("tgUptimeBadge");
+    if (!el) return;
+    if (!startedAtIso) { el.classList.add("hidden"); return; }
+    const startMs = new Date(startedAtIso).getTime();
+    const tick = () => {
+      const sec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      el.textContent = `${m}:${s}`;
+      el.classList.remove("hidden");
+    };
+    tick();
+    state.tgUptimeTimer = setInterval(tick, 1000);
+  }
+
+  function syncProgramSwitchers() {
+    document.querySelectorAll(".program-switcher .prog-btn").forEach((b) => {
+      const isZapretActive = state.activeTab === "dashboard" || (state.activeTab !== "tgproxy");
+      if (b.dataset.program === "zapret") b.classList.toggle("active", isZapretActive);
+      if (b.dataset.program === "tgproxy") b.classList.toggle("active", state.activeTab === "tgproxy");
+    });
+  }
+
+  function syncAllTgDots() {
+    const running = !!(state.tgProxy && state.tgProxy.isRunning);
+    const zapretRunning = !!(state.status && (state.status.isServiceRunning || state.status.isStandaloneRunning));
+
+    document.querySelectorAll('[data-dot="tg"]').forEach((dot) => {
+      dot.classList.toggle("running", running);
+    });
+    document.querySelectorAll('[data-dot="zapret"]').forEach((dot) => {
+      dot.classList.toggle("running", zapretRunning);
+    });
+    document.querySelectorAll(".tg-quick-btn").forEach((btn) => {
+      btn.classList.toggle("tg-active", running);
+    });
   }
 
   // Init

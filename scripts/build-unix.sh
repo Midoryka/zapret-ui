@@ -37,9 +37,15 @@ dotnet publish "$ROOT_DIR/src/ZapretUI.Desktop/ZapretUI.Desktop.csproj" \
   -p:IncludeNativeLibrariesForSelfExtract=true \
   -o "$OUT_DIR"
 
-echo "[2/3] Copying core lists, fake payloads, strategies, and scripts..."
-mkdir -p "$OUT_DIR/bin" "$OUT_DIR/lists" "$OUT_DIR/utils" "$OUT_DIR/.service" "$OUT_DIR/scripts"
+echo "[2/3] Copying core lists, fake payloads, strategies, tg-ws-proxy, and scripts..."
+mkdir -p "$OUT_DIR/bin" "$OUT_DIR/lists" "$OUT_DIR/utils" "$OUT_DIR/.service" "$OUT_DIR/scripts" "$OUT_DIR/tg-ws-proxy"
 cp "$ROOT_DIR/bin/"*.bin "$OUT_DIR/bin/" 2>/dev/null || true
+if [ -f "$ROOT_DIR/bin/tg-ws-proxy" ]; then
+  cp "$ROOT_DIR/bin/tg-ws-proxy" "$OUT_DIR/bin/"
+  chmod +x "$OUT_DIR/bin/tg-ws-proxy"
+fi
+cp -r "$ROOT_DIR/tg-ws-proxy/." "$OUT_DIR/tg-ws-proxy/"
+rm -rf "$OUT_DIR/tg-ws-proxy/__pycache__" "$OUT_DIR/tg-ws-proxy/proxy/__pycache__"
 cp -r "$ROOT_DIR/lists/." "$OUT_DIR/lists/"
 cp "$ROOT_DIR/utils/targets.txt" "$OUT_DIR/utils/" 2>/dev/null || true
 cp "$ROOT_DIR/utils/check_updates.enabled" "$OUT_DIR/utils/" 2>/dev/null || true
@@ -63,8 +69,8 @@ if [[ "$RID" == osx-* ]]; then
   <key>CFBundleName</key><string>Zapret Studio</string>
   <key>CFBundleDisplayName</key><string>Zapret Studio</string>
   <key>CFBundleIdentifier</key><string>com.zapret.studio.ui</string>
-  <key>CFBundleVersion</key><string>0.3.1</string>
-  <key>CFBundleShortVersionString</key><string>0.3.1</string>
+  <key>CFBundleVersion</key><string>0.4.0</string>
+  <key>CFBundleShortVersionString</key><string>0.4.0</string>
   <key>CFBundleExecutable</key><string>ZapretUI</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>NSHighResolutionCapable</key><true/>

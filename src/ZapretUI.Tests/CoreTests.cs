@@ -196,4 +196,53 @@ public class CoreTests : IDisposable
         var listsSvc = new ListsService(repoRoot);
         Assert.Equal(IpsetMode.Loaded, listsSvc.GetIpsetMode());
     }
+
+    [Fact]
+    public void TgProxyService_ValidatesConfigBuildsArgsAndTgLinks()
+    {
+        var logs = new LogService();
+        using var tg = new TgProxyService(_tempRoot, logs);
+
+        var cfg = tg.LoadConfig();
+        Assert.Equal("127.0.0.1", cfg.Host);
+        Assert.Equal(1443, cfg.Port);
+        Assert.Equal(32, cfg.Secret.Length);
+
+        var ddLink = TgProxyService.BuildTgLink(cfg);
+        Assert.StartsWith("tg://proxy?server=127.0.0.1&port=1443&secret=dd", ddLink);
+
+        cfg.FakeTlsDomain = "google.com";
+        var eeLink = TgProxyService.BuildTgLink(cfg);
+        Assert.StartsWith($"tg://proxy?server=127.0.0.1&port=1443&secret=ee{cfg.Secret}676f6f676c652e636f6d", eeLink);
+
+        var args = TgProxyService.BuildArguments(cfg);
+        Assert.Contains("--fake-tls-domain", args);
+        Assert.Contains("google.com", args);
+        Assert.Contains("--dc-ip", args);
+        Assert.Contains("2:149.154.167.220", args);
+
+        var badSave = tg.SaveConfig(new TgProxyConfig { Host = "127.0.0.1", Port = 70000, Secret = cfg.Secret });
+        Assert.False(badSave.Success);
+
+        var badSecret = tg.SaveConfig(new TgProxyConfig { Host = "127.0.0.1", Port = 1443, Secret = "not-hex" });
+        Assert.False(badSecret.Success);
+
+        var badDc = tg.SaveConfig(new TgProxyConfig { Host = "127.0.0.1", Port = 1443, Secret = cfg.Secret, DcIp = new() { "2:not-an-ip" } });
+        Assert.False(badDc.Success);
+
+        var goodSave = tg.SaveConfig(new TgProxyConfig
+        {
+            Host = "127.0.0.1",
+            Port = 2443,
+            Secret = cfg.Secret,
+            DcIp = new() { "2:149.154.167.220" },
+            CfProxy = false,
+            H2 = false
+        });
+        Assert.True(goodSave.Success);
+        var reloaded = tg.LoadConfig();
+        Assert.Equal(2443, reloaded.Port);
+        Assert.False(reloaded.CfProxy);
+        Assert.False(reloaded.H2);
+    }
 }

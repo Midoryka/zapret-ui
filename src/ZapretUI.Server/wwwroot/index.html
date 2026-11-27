@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zapret UI v0.3.1</title>
+  <title>Zapret UI v0.4.0</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='36' y2='36'%3E%3Cstop offset='0%25' stop-color='%2338BDF8'/%3E%3Cstop offset='52%25' stop-color='%23818CF8'/%3E%3Cstop offset='100%25' stop-color='%23D8B4FE'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='36' height='36' rx='10' fill='url(%23g)'/%3E%3Cpath d='M26.5 9.5C25.2 9.5 22.8 10.7 20.8 12.7L19 14.5L10.2 12.1L8.4 13.9L15.4 18.1L12.1 21.4L9.2 20.9L7.8 22.3L11.6 24.4L13.7 28.2L15.1 26.8L14.6 23.9L17.9 20.6L22.1 27.6L23.9 25.8L21.5 17L23.3 15.2C25.3 13.2 26.5 10.8 26.5 9.5Z' fill='%23ffffff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -57,7 +57,7 @@
         <div class="brand-text">
           <div class="brand-title">Zapret UI</div>
           <div class="brand-sub">
-            <span id="versionBadge" class="pill-mini">v0.3.1</span>
+            <span id="versionBadge" class="pill-mini">v0.4.0</span>
             <span id="platformChip" class="pill-mini pill-ghost">Windows</span>
           </div>
         </div>
@@ -67,6 +67,11 @@
         <button class="nav-item active" data-tab="dashboard">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
           <span data-i18n="nav_dashboard">Обзор</span>
+        </button>
+        <button class="nav-item" data-tab="tgproxy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          <span data-i18n="nav_tgproxy">TG Proxy</span>
+          <span id="tgNavBadge" class="nav-badge">OFF</span>
         </button>
         <button class="nav-item" data-tab="strategies">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
@@ -142,6 +147,20 @@
             <p class="subtitle" data-i18n="dash_subtitle">Включите, чтобы Discord, YouTube и любимые сервисы снова работали стабильно и без сбоев.</p>
           </div>
           <div class="header-actions">
+            <div class="program-switcher" id="programSwitcherDash" role="tablist" aria-label="Переключение программ">
+              <button type="button" class="prog-btn active" data-program="zapret">
+                <span class="prog-dot" data-dot="zapret"></span>
+                <span>Zapret</span>
+              </button>
+              <button type="button" class="prog-btn" data-program="tgproxy">
+                <span class="prog-dot" data-dot="tg"></span>
+                <span>TG Proxy</span>
+              </button>
+            </div>
+            <button type="button" class="btn tg-quick-btn" id="tgQuickBtnDash" data-tg-quick="1" title="Быстрое вкл/выкл TG Proxy">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+              <span class="mini-status-dot" data-dot="tg"></span>
+            </button>
             <button class="btn btn-ghost" id="refreshStatusBtn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
               <span data-i18n="btn_refresh">Обновить</span>
@@ -306,6 +325,209 @@
               </button>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- TAB: TG PROXY (tg-ws-proxy) -->
+      <section id="tab-tgproxy" class="tab-panel">
+        <div class="page-header">
+          <div>
+            <h1 data-i18n="tg_title">Telegram без ограничений в один клик</h1>
+            <p class="subtitle" data-i18n="tg_subtitle">Встроенный мост tg-ws-proxy (WebSocket + HTTP/2) — работает автономно, даже без прав администратора.</p>
+          </div>
+          <div class="header-actions">
+            <div class="program-switcher" id="programSwitcherTg" role="tablist" aria-label="Переключение программ">
+              <button type="button" class="prog-btn" data-program="zapret">
+                <span class="prog-dot" data-dot="zapret"></span>
+                <span>Zapret</span>
+              </button>
+              <button type="button" class="prog-btn active" data-program="tgproxy">
+                <span class="prog-dot" data-dot="tg"></span>
+                <span>TG Proxy</span>
+              </button>
+            </div>
+            <button type="button" class="btn tg-quick-btn" id="tgQuickBtnTg" data-tg-quick="1" title="Быстрое вкл/выкл TG Proxy">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+              <span class="mini-status-dot" data-dot="tg"></span>
+            </button>
+            <button class="btn btn-ghost" id="refreshStatusBtnTg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span data-i18n="btn_refresh">Обновить</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="tgAlertBanner" class="top-banner hidden" style="margin-bottom: 16px;">
+          <div class="top-banner-content">
+            <span class="banner-icon">⚠️</span>
+            <span id="tgAlertText">—</span>
+          </div>
+        </div>
+
+        <!-- TG Proxy Hero Card -->
+        <div class="hero-card glass-card" id="tgHeroCard">
+          <div class="hero-left">
+            <button class="power-orb" id="tgPowerBtn" aria-label="Toggle TG Proxy">
+              <div class="orb-ring"></div>
+              <div class="orb-core">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+                  <line x1="12" y1="2" x2="12" y2="12"/>
+                </svg>
+              </div>
+            </button>
+            <div class="hero-status-info">
+              <div class="hero-badge-row">
+                <span class="status-badge off" id="tgStatusBadge" data-i18n="status_off">Выключен</span>
+                <span class="pill-mini pill-ghost hidden" id="tgPidBadge">PID —</span>
+                <span class="pill-mini pill-accent hidden" id="tgUptimeBadge">00:00</span>
+                <span class="pill-mini pill-ghost" id="tgBackendBadge">tg-ws-proxy</span>
+              </div>
+              <h2 id="tgHeadline" data-i18n="tg_off_title">Прокси Деактивирован</h2>
+              <p id="tgSubline" class="muted" data-i18n="tg_off_sub">Нажмите кнопку слева, чтобы запустить мост, затем подключите Telegram в один клик.</p>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="control-group">
+              <div class="control-label-row">
+                <label class="control-label" data-i18n="tg_connect_link">Быстрое подключение в Telegram</label>
+                <span class="pill-mini pill-ghost" id="tgLinkModeBadge">dd-secret</span>
+              </div>
+              <div class="select-row">
+                <input type="text" id="tgLinkInput" class="input-sm mono" readonly value="tg://proxy?..." />
+                <button class="btn btn-accent-soft" id="tgCopyLinkBtn" data-i18n="tg_copy_link">Копировать</button>
+              </div>
+            </div>
+            <div class="tg-hero-actions">
+              <button class="btn btn-primary" id="tgOpenTelegramBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                <span data-i18n="tg_open_app">Открыть в Telegram</span>
+              </button>
+              <button class="btn btn-ghost" id="tgRestartBtn" data-i18n="tg_restart">Перезапустить</button>
+              <button class="btn btn-ghost" id="tgRegenSecretBtn" data-i18n="tg_regen_secret">Новый секрет</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry & Switches Bento Grid -->
+        <div class="bento-grid">
+          <div class="glass-card bento-card">
+            <div class="card-head">
+              <div>
+                <div class="card-title-row">
+                  <span class="card-icon icon-cyan">📊</span>
+                  <h3 data-i18n="tg_stats_title">Живая статистика моста</h3>
+                </div>
+                <p class="card-desc" data-i18n="tg_stats_desc">Счётчики WebSocket, HTTP/2 и переданного трафика в реальном времени.</p>
+              </div>
+              <span class="pill-mini" id="tgListenChip">127.0.0.1:1443</span>
+            </div>
+            <div class="tg-stats-grid">
+              <div class="tg-stat-box"><span class="muted tiny" data-i18n="tg_stat_active">Активные</span><strong id="tgStatActive">0</strong></div>
+              <div class="tg-stat-box"><span class="muted tiny" data-i18n="tg_stat_total">Всего</span><strong id="tgStatTotal">0</strong></div>
+              <div class="tg-stat-box"><span class="muted tiny">WS / H2</span><strong id="tgStatWsH2">0 / 0</strong></div>
+              <div class="tg-stat-box"><span class="muted tiny">CF / TCP</span><strong id="tgStatCfTcp">0 / 0</strong></div>
+              <div class="tg-stat-box"><span class="muted tiny" data-i18n="tg_stat_up">Отдача ↑</span><strong id="tgStatUp">0.0B</strong></div>
+              <div class="tg-stat-box"><span class="muted tiny" data-i18n="tg_stat_down">Загрузка ↓</span><strong id="tgStatDown">0.0B</strong></div>
+            </div>
+          </div>
+
+          <div class="glass-card bento-card">
+            <div class="card-head">
+              <div>
+                <div class="card-title-row">
+                  <span class="card-icon icon-indigo">⚙️</span>
+                  <h3 data-i18n="tg_modes_title">Быстрые опции транспорта</h3>
+                </div>
+                <p class="card-desc" data-i18n="tg_modes_desc">Влияют на стабильность загрузки медиафайлов и автоматический обход блокировок WS.</p>
+              </div>
+            </div>
+            <label class="setting-row toggle-row">
+              <div>
+                <strong>Cloudflare Proxy fallback</strong>
+                <div class="muted tiny" data-i18n="tg_opt_cf_sub">Резервный канал через CF при блокировке прямых DC</div>
+              </div>
+              <input type="checkbox" id="tgCfProxyToggle" class="switch" checked />
+            </label>
+            <label class="setting-row toggle-row">
+              <div>
+                <strong>HTTP/2 мультиплексирование (Медиа)</strong>
+                <div class="muted tiny" data-i18n="tg_opt_h2_sub">Ускоряет фото, видео и голосовые через единый поток</div>
+              </div>
+              <input type="checkbox" id="tgH2Toggle" class="switch" checked />
+            </label>
+            <label class="setting-row toggle-row">
+              <div>
+                <strong data-i18n="tg_opt_autostart">Автозапуск TG Proxy при старте Zapret UI</strong>
+                <div class="muted tiny" data-i18n="tg_opt_autostart_sub">Включать прокси автоматически без лишних кликов</div>
+              </div>
+              <input type="checkbox" id="tgAutoStartToggle" class="switch" />
+            </label>
+            <label class="setting-row toggle-row">
+              <div>
+                <strong data-i18n="tg_opt_verbose">Подробное логирование (-v)</strong>
+                <div class="muted tiny" data-i18n="tg_opt_verbose_sub">Писать детали соединений в журнал</div>
+              </div>
+              <input type="checkbox" id="tgVerboseToggle" class="switch" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Detailed TG Proxy Config Card -->
+        <div class="glass-card" style="margin-top: 16px;">
+          <div class="card-head">
+            <div>
+              <h3 data-i18n="tg_adv_title">Параметры сервера и дата-центров (DC)</h3>
+              <p class="card-desc" data-i18n="tg_adv_desc">По умолчанию всё уже настроено оптимально (127.0.0.1:1443). Меняйте только при необходимости.</p>
+            </div>
+            <div class="tg-config-btns">
+              <button class="btn btn-sm btn-accent-soft" id="tgSaveConfigBtn" data-i18n="btn_save">Применить</button>
+              <button class="btn btn-sm btn-primary" id="tgSaveRestartBtn" data-i18n="tg_save_restart">Сохранить и перезапустить</button>
+            </div>
+          </div>
+
+          <div class="tg-form-grid">
+            <div class="control-group">
+              <label class="control-label" data-i18n="tg_lbl_host">Хост прослушивания</label>
+              <input type="text" id="tgHostInput" class="input-sm mono" value="127.0.0.1" placeholder="127.0.0.1" />
+            </div>
+            <div class="control-group">
+              <label class="control-label" data-i18n="tg_lbl_port">Порт</label>
+              <input type="number" id="tgPortInput" class="input-sm mono" value="1443" min="1" max="65535" />
+            </div>
+            <div class="control-group">
+              <label class="control-label">Secret (32 hex)</label>
+              <input type="text" id="tgSecretInput" class="input-sm mono" placeholder="32 hex chars" />
+            </div>
+            <div class="control-group">
+              <label class="control-label" data-i18n="tg_lbl_faketls">Fake TLS домен (SNI, ee-ссылка)</label>
+              <input type="text" id="tgFakeTlsInput" class="input-sm mono" placeholder="Необязательно, напр. google.com" />
+            </div>
+            <div class="control-group">
+              <label class="control-label" data-i18n="tg_lbl_pool">WS Pool Size (на DC)</label>
+              <input type="number" id="tgPoolSizeInput" class="input-sm mono" value="4" min="0" max="64" />
+            </div>
+            <div class="control-group">
+              <label class="control-label" data-i18n="tg_lbl_buf">Буфер сокета (KB)</label>
+              <input type="number" id="tgBufKbInput" class="input-sm mono" value="256" min="4" max="4096" />
+            </div>
+            <div class="control-group">
+              <label class="control-label" data-i18n="tg_lbl_dcip">Целевые DC:IP (по одному в строке)</label>
+              <textarea id="tgDcIpInput" class="code-textarea tg-mini-ta" spellcheck="false" placeholder="2:149.154.167.220&#10;4:149.154.167.220"></textarea>
+            </div>
+            <div class="control-group">
+              <label class="control-label" data-i18n="tg_lbl_cfdomains">Домены CF Proxy / CF Worker (необязательно)</label>
+              <input type="text" id="tgCfUserDomainsInput" class="input-sm mono" placeholder="CF Proxy domains (через запятую)" style="margin-bottom: 8px;" />
+              <input type="text" id="tgCfWorkerDomainsInput" class="input-sm mono" placeholder="CF Worker domains (через запятую)" />
+              <div class="tg-extra-flags">
+                <label class="check-inline"><input type="checkbox" id="tgNoSecureToggle" /> <span>No Secure (порт 80)</span></label>
+                <label class="check-inline"><input type="checkbox" id="tgForceTestDcToggle" /> <span>Force Test DC</span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="logs-console tg-logs-console" id="tgLogsConsole"></div>
         </div>
       </section>
 

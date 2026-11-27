@@ -13,6 +13,7 @@
 
 # User-local runtime state & private lists
 /zapret-ui.config.json
+/tg-ws-proxy.config.json
 /utils/test results/
 /utils/game_filter.enabled
 /lists/ipset-exclude-user.txt
@@ -22,3 +23,11 @@
 # OS artifacts
 .DS_Store
 Thumbs.db
+
+# TG Proxy built binary (built during release)
+/bin/tg-ws-proxy
+/bin/tg-ws-proxy.exe
+
+# Python byte-code
+__pycache__/
+*.pyc

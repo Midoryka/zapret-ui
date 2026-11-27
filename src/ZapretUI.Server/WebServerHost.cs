@@ -295,6 +295,37 @@ public sealed class WebServerHost : IAsyncDisposable
             return Results.Ok(ActionResult.Ok("Журнал очищен."));
         });
 
+        app.MapGet("/api/tgproxy/status", async (CancellationToken ct) =>
+            Results.Ok(await Coordinator.TgProxy.GetStatusAsync(ct)));
+
+        app.MapPost("/api/tgproxy/start", async (CancellationToken ct) =>
+            Results.Ok(await Coordinator.TgProxy.StartAsync(ct)));
+
+        app.MapPost("/api/tgproxy/stop", async (CancellationToken ct) =>
+            Results.Ok(await Coordinator.TgProxy.StopAsync(ct)));
+
+        app.MapPost("/api/tgproxy/restart", async (CancellationToken ct) =>
+            Results.Ok(await Coordinator.TgProxy.RestartAsync(ct)));
+
+        app.MapPost("/api/tgproxy/config", (TgProxyConfig cfg) =>
+            Results.Ok(Coordinator.TgProxy.SaveConfig(cfg)));
+
+        app.MapPost("/api/tgproxy/regenerate-secret", () =>
+        {
+            var (res, cfg) = Coordinator.TgProxy.RegenerateSecret();
+            return Results.Ok(new { res.Success, res.Message, Config = cfg, TgLink = TgProxyService.BuildTgLink(cfg) });
+        });
+
+        app.MapPost("/api/tgproxy/open-telegram", () =>
+        {
+            var tgUrl = Coordinator.TgProxy.GetValidatedTelegramLink();
+            if (!_allowDangerousHostActions)
+                return Results.Ok(ActionResult.Ok("Open Telegram skipped in test mode.", tgUrl));
+
+            OpenExternalUrl(tgUrl);
+            return Results.Ok(ActionResult.Ok("Открыта ссылка подключения в Telegram.", tgUrl));
+        });
+
         app.MapPost("/api/host/open-folder", (OpenFolderDto dto) =>
         {
             if (!_allowDangerousHostActions)
@@ -351,9 +382,11 @@ public sealed class WebServerHost : IAsyncDisposable
 
             void OnLog(LogEntry entry) => _ = SendEventAsync("log", entry);
             void OnTest(TestRunState state) => _ = SendEventAsync("testState", state);
+            void OnTgProxy(TgProxyStatus status) => _ = SendEventAsync("tgProxyState", status);
 
             Coordinator.Logs.OnLogAdded += OnLog;
             Coordinator.Testing.OnStateChanged += OnTest;
+            Coordinator.TgProxy.OnStatusChanged += OnTgProxy;
 
             try
             {
@@ -369,6 +402,7 @@ public sealed class WebServerHost : IAsyncDisposable
             {
                 Coordinator.Logs.OnLogAdded -= OnLog;
                 Coordinator.Testing.OnStateChanged -= OnTest;
+                Coordinator.TgProxy.OnStatusChanged -= OnTgProxy;
             }
         });
     }

@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>ZapretUI.Desktop</RootNamespace>
     <AssemblyName>ZapretUI</AssemblyName>
-    <Version>0.3.1</Version>
+    <Version>0.4.0</Version>
     <Product>Zapret UI</Product>
     <Description>Modern cross-platform UI fork for zapret-discord-youtube</Description>
     <!-- Windows build gets WinForms NotifyIcon tray support; Unix builds target pure net8.0 -->

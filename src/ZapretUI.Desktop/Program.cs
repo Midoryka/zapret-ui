@@ -60,12 +60,22 @@ internal static class Program
             }
         }
 
+        var tgCfg = coordinator.TgProxy.LoadConfig();
+        if (tgCfg.AutoStartWithUi)
+        {
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(250);
+                await coordinator.TgProxy.StartAsync();
+            });
+        }
+
         var iconPath = ExtractTempIcon(OperatingSystem.IsWindows() ? "zapret.ico" : "zapret.png");
         var url = $"{server.BaseUrl}/?token={Uri.EscapeDataString(server.AuthToken)}";
         var forceExit = false;
 
         var window = new PhotinoWindow()
-            .SetTitle($"Zapret UI v0.3.1 (Core {coordinator.Settings.GetLocalVersion()})")
+            .SetTitle($"Zapret UI v0.4.0 (Core {coordinator.Settings.GetLocalVersion()})")
             .SetUseOsDefaultSize(false)
             .SetSize(1280, 840)
             .SetMinSize(900, 600)
@@ -85,6 +95,7 @@ internal static class Program
                 iconPath,
                 onShow: () => ShowNativeWindow(window),
                 onStopBypass: () => _ = coordinator.Engine.StopStandaloneAsync(),
+                onStopTgProxy: () => _ = coordinator.TgProxy.StopAsync(),
                 onExit: () =>
                 {
                     forceExit = true;
@@ -95,7 +106,7 @@ internal static class Program
             {
                 if (forceExit) return false;
                 var ui = coordinator.Settings.LoadUiSettings();
-                if (ui.MinimizeToTray && coordinator.Engine.IsAdmin())
+                if (ui.MinimizeToTray && (coordinator.Engine.IsAdmin() || coordinator.TgProxy.IsRunning))
                 {
                     HideNativeWindow(window);
                     tray.ShowMinimizedBalloon();
@@ -130,6 +141,13 @@ internal static class Program
         }
         catch { }
 
+        try
+        {
+            coordinator.TgProxy.StopAsync().GetAwaiter().GetResult();
+        }
+        catch { }
+
+        coordinator.TgProxy.Dispose();
         server.DisposeAsync().AsTask().GetAwaiter().GetResult();
         return 0;
     }
@@ -247,7 +265,7 @@ internal sealed class TrayController : IDisposable
     private System.Windows.Forms.ApplicationContext? _context;
     private bool _balloonShown;
 
-    public TrayController(string? iconPath, Action onShow, Action onStopBypass, Action onExit)
+    public TrayController(string? iconPath, Action onShow, Action onStopBypass, Action onStopTgProxy, Action onExit)
     {
         _uiThread = new Thread(() =>
         {
@@ -261,6 +279,7 @@ internal sealed class TrayController : IDisposable
             var menu = new System.Windows.Forms.ContextMenuStrip();
             menu.Items.Add("Открыть Zapret UI", null, (_, _) => onShow());
             menu.Items.Add("Остановить обход", null, (_, _) => onStopBypass());
+            menu.Items.Add("Остановить TG Proxy", null, (_, _) => onStopTgProxy());
             menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
             menu.Items.Add("Выход", null, (_, _) => onExit());
 
