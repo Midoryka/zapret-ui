@@ -1,0 +1,24 @@
+# Build & Runtime Outputs
+/src/**/bin/
+/src/**/obj/
+/src/**/Payload/
+/dist/
+/build/
+/NuGet.Config
+*.user
+*.suo
+*.pdb
+.vs/
+.vscode/
+
+# User-local runtime state & private lists
+/zapret-ui.config.json
+/utils/test results/
+/utils/game_filter.enabled
+/lists/ipset-exclude-user.txt
+/lists/list-general-user.txt
+/lists/list-exclude-user.txt
+
+# OS artifacts
+.DS_Store
+Thumbs.db

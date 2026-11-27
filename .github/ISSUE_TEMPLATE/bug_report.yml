@@ -1,0 +1,39 @@
+name: 🐛 Сообщить о проблеме
+description: Отчёт об ошибке в Zapret UI
+title: '[Bug] '
+labels: ['bug']
+
+body:
+  - type: input
+    id: ui_version
+    attributes:
+      label: Версия Zapret UI
+      placeholder: например, v0.3.1
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Операционная система
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux
+        - macOS
+    validations:
+      required: true
+
+  - type: input
+    id: strategy
+    attributes:
+      label: Используемая стратегия и режим (Standalone / Служба)
+      placeholder: например, general (ALT11), Standalone
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Описание проблемы
+      description: Опишите, что произошло и какие шаги приводят к ошибке. Приложите вывод из вкладки «Настройки и Логи» или результаты «Диагностики».
+    validations:
+      required: true

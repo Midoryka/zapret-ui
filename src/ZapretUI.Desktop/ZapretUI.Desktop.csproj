@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ZapretUI.Desktop</RootNamespace>
+    <AssemblyName>ZapretUI</AssemblyName>
+    <Version>0.3.1</Version>
+    <Product>Zapret UI</Product>
+    <Description>Modern cross-platform UI fork for zapret-discord-youtube</Description>
+    <!-- Windows build gets WinForms NotifyIcon tray support; Unix builds target pure net8.0 -->
+    <_IsWindowsTarget Condition="'$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">true</_IsWindowsTarget>
+    <_IsWindowsTarget Condition="'$(RuntimeIdentifier)' != '' and $(RuntimeIdentifier.StartsWith('win'))">true</_IsWindowsTarget>
+
+    <ApplicationManifest Condition="'$(_IsWindowsTarget)' == 'true'">app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="'$(_IsWindowsTarget)' == 'true' and Exists('Assets/zapret.ico')">Assets/zapret.ico</ApplicationIcon>
+
+    <TargetFramework Condition="'$(_IsWindowsTarget)' == 'true'">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(_IsWindowsTarget)' != 'true'">net8.0</TargetFramework>
+    <RuntimeIdentifiers Condition="'$(_IsWindowsTarget)' == 'true'">win-x64</RuntimeIdentifiers>
+    <UseWindowsForms Condition="'$(_IsWindowsTarget)' == 'true'">true</UseWindowsForms>
+    <DefineConstants Condition="'$(_IsWindowsTarget)' == 'true'">$(DefineConstants);WINDOWS_TRAY</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Photino.NET" Version="3.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/zapret.ico" LogicalName="ZapretUI.Assets.zapret.ico" />
+    <EmbeddedResource Include="Assets/zapret.png" LogicalName="ZapretUI.Assets.zapret.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZapretUI.Core\ZapretUI.Core.csproj" />
+    <ProjectReference Include="..\ZapretUI.Server\ZapretUI.Server.csproj" />
+  </ItemGroup>
+</Project>
